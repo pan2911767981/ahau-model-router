@@ -1,0 +1,6 @@
+# 本地配置与登录状态：绝对不要提交
+.env
+state/
+*.log
+.DS_Store
+node_modules/

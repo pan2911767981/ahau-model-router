@@ -1,0 +1,11 @@
+{
+  "model": "DeepSeek-V4.1-Flash",
+  "messages": [
+    {
+      "role": "user",
+      "content": "只回复 OK"
+    }
+  ],
+  "max_tokens": 16,
+  "stream": false
+}

@@ -12,6 +12,7 @@ function headersFor(source, excluded) {
   return Object.fromEntries(Object.entries(source).filter(([k]) => !skip.has(k)));
 }
 function createRelay({origin,prefix='',keys,authorize,onAuthExpired=()=>{},audit=()=>{}}) {
+  const prefixOf = typeof prefix === 'function' ? prefix : () => prefix;
   const endpoint = new URL(origin);
   const transport = endpoint.protocol === 'https:' ? https : http;
   const allowed = keys.filter(Boolean).map(k => Buffer.from(k));
@@ -49,7 +50,7 @@ function createRelay({origin,prefix='',keys,authorize,onAuthExpired=()=>{},audit
       const headers = headersFor(req.headers,['authorization','x-api-key','host','cookie','origin','referer','expect','forwarded','x-forwarded-for','x-forwarded-host','x-forwarded-proto']);
       stage='transport';
       upstream = transport.request({hostname:endpoint.hostname, port:endpoint.port||undefined,
-        method:req.method,path:prefix+req.url,agent:false,headers:{...headers,...auth}},incoming=>{
+        method:req.method,path:prefixOf()+req.url,agent:false,headers:{...headers,...auth}},incoming=>{
         response=incoming;stage='upstream';
         if (closed || res.destroyed) {incoming.destroy();return;}
         const interrupted=()=>{if(!closed){code='EINCOMPLETE';res.destroy();}};

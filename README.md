@@ -50,20 +50,22 @@ macos/            macOS 启动/停止/自检 .command 与配置模板
 
 ---
 
-## 第一步：准备 4 个属于你自己的值
+## 第一步：准备 3 个属于你自己的值
 
 | 配置项 | 说明 |
 |---|---|
 | `AHAU_USERNAME` | 你的学号（学校统一身份认证账号） |
 | `AHAU_PASSWORD` | 你的学校统一身份认证密码 |
 | `AHAU_API_KEY`  | 你在学校模型平台（个人中心 / API Key）申请的 Key（**不是**下面的本地口令） |
-| `AHAU_VPN_CIPHER` | WebVPN 资源加密串：浏览器登录 <https://myvpn.ahau.edu.cn:10443> → 打开学校模型平台 → 按 F12 → Network → 找地址里带 `/https/webvpn……/` 的请求 → 复制 `/https/webvpn` 后面、下一个 `/` 之前的那一段 |
+
+`AHAU_VPN_CIPHER`（WebVPN 加密串）**不用你填**：路由器登录成功后会自动调用学校 WebVPN 的应用列表接口，找到「大模型调用侧」并把加密串取出来。`.env` 里这一行留空即可。
+只有自动获取失败时，才需要手动填：浏览器登录 <https://myvpn.ahau.edu.cn:10443> → 打开学校模型平台 → 复制地址栏里 `/https/webvpn` 后面、下一个 `/` 之前的那一段（64 位十六进制）。
 
 另外 `.env` 里的 `HARVESTER_API_KEYS` 是**本机访问口令**（默认 `local-only`），只要你的客户端和 `.env` 填的一致就行，可自改。
 
 ## 第二步：填 `.env`
 
-把平台目录里的 `env.template.txt` 复制为 `.env`，把 4 个 `REPLACE_ME_...` 换成上面的值。
+把平台目录里的 `env.template.txt` 复制为 `.env`，把 3 个 `REPLACE_ME_...` 换成上面的值（`AHAU_VPN_CIPHER` 留空）。
 
 - 如果密码或 WebVPN 串含 `$`、`#`、空格等特殊字符，请用英文单引号把整个值括起来：`AHAU_PASSWORD='你的密码'`
 - 想换端口就改 `MODEL_ROUTER_PORT`（默认 `8790`，只绑定 `127.0.0.1`）
@@ -131,8 +133,8 @@ cp env.template.txt .env      # 编辑 .env，填 4 个值
 3. **自检第 2 项 401**：`HARVESTER_API_KEYS` 与客户端里填的不一致；改完 `.env` 必须重启路由器。
 4. **自检第 3 项 502 / 503**：
    - `502` = 连不上学校网关（网络 / DNS 问题）；
-   - `503` = 上游登录失败（学号 / 密码 / API Key / WebVPN 串有误，或需要完成上文的二次认证）；
-   - 若浏览器能打开而程序不行，请重新按第一步取一次 `AHAU_VPN_CIPHER`；
+   - `503` = 上游登录失败（学号 / 密码 / API Key 有误，或需要完成上文的二次认证）；
+   - 若自动获取 WebVPN 串失败（窗口报 `bad_cipher` / 503），请按第一步手动把 `AHAU_VPN_CIPHER` 填上再试；
    - 若 `myvpn.ahau.edu.cn` / `ids.ahau.edu.cn` 解析失败，可向同学或网络中心确认当前 IP 后写入本机 hosts。
 5. **端口被占用**：改 `.env` 的 `MODEL_ROUTER_PORT`，重启，客户端地址同步改。
 6. **清掉登录缓存**：停止后删除 `state/ahau_cookies.txt`，下次启动会重新登录（会再次触发二次认证）。

@@ -43,7 +43,8 @@ if(fs.existsSync(envFile)){
   }
 }
 if(!process.env.AHAU_STATE_DIR) process.env.AHAU_STATE_DIR=path.join(root,'state');
-const required=['HARVESTER_API_KEYS','AHAU_USERNAME','AHAU_PASSWORD','AHAU_VPN_CIPHER','AHAU_API_KEY'];
+if(process.env.AHAU_VPN_CIPHER && process.env.AHAU_VPN_CIPHER.includes('REPLACE_ME')) process.env.AHAU_VPN_CIPHER='';
+const required=['HARVESTER_API_KEYS','AHAU_USERNAME','AHAU_PASSWORD','AHAU_API_KEY'];
 const missing=required.filter(k=>!process.env[k] || process.env[k].includes('REPLACE_ME'));
 if(missing.length){
   console.error('missing config: '+missing.join(', '));

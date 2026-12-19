@@ -40,6 +40,7 @@ CAS_LOGIN_URL = ("https://ids.ahau.edu.cn/cas/login?service="
                  "https://myvpn.ahau.edu.cn/enlink/api/client/callback/cas")
 CAS_SEND_SMS_URL = "https://ids.ahau.edu.cn/cas/smsLogin/sendSms_double"
 AHAU_VPN_BASE = "https://myvpn.ahau.edu.cn:10443/https/webvpn"
+VPN_SERVICE_TREE_URL = "https://myvpn.ahau.edu.cn/enlink/api/client/service/group/treeWithService/"
 
 TWOFA_PAGE = """<!doctype html>
 <html lang="zh-CN"><head><meta charset="utf-8">
@@ -55,18 +56,18 @@ TWOFA_PAGE = """<!doctype html>
  button:disabled{background:#9ab4dd;cursor:default}
  #send{background:#eef2f7;color:#1f4f8f;white-space:nowrap}
  #msg{min-height:22px;margin-top:12px;font-size:14px;color:#c0392b}
+ .note{margin-top:18px;font-size:12px;color:#999;line-height:1.6}
  #msg.ok{color:#1a7f37}#msg.info{color:#555}
  .who{margin-top:4px;color:#666;font-size:14px}
- .note{margin-top:18px;font-size:12px;color:#999;line-height:1.6}
 </style></head><body>
 <div class="card">
  <h1>学校统一身份认证 · 二次认证</h1>
  <div class="who">账号 <b>__USER__</b>　手机 <b>__PHONE__</b></div>
  <p>点「发送验证码」，把收到的短信验证码填进来后提交。此页面由本机模型路由器自动弹出，仅在本机/本网可达。</p>
+<p class="note">合理使用，请勿浪费 Token：学校算力是全体师生的公共财产。</p>
  <div class="row"><input id="code" inputmode="numeric" autocomplete="one-time-code" maxlength="8" placeholder="短信验证码"><button id="send" type="button">发送验证码</button></div>
  <div class="row"><button id="submit" type="button" style="flex:1">提交认证</button></div>
  <div id="msg"></div>
- <p class="note">合理使用，请勿浪费 Token：学校算力是全体师生的公共财产。</p>
 </div>
 <script>
 var K="__TOKEN__";
@@ -104,7 +105,9 @@ class Session:
     def __init__(self):
         self.username = _env('AHAU_USERNAME')
         self.password = _env('AHAU_PASSWORD')
-        self.vpn_cipher = _env('AHAU_VPN_CIPHER')
+        self.vpn_cipher = _env('AHAU_VPN_CIPHER').strip()
+        if 'REPLACE_ME' in self.vpn_cipher:
+            self.vpn_cipher = ''
         here = os.path.dirname(os.path.abspath(__file__))
         self.security_js = _env('AHAU_SECURITY_JS') or os.path.join(here, 'cas_security.js')
         self.state_dir = _env('AHAU_STATE_DIR') or os.path.join(here, 'state')
@@ -145,6 +148,55 @@ class Session:
         except Exception:
             self.opener = urllib.request.build_opener(
                 urllib.request.ProxyHandler({}))
+
+    def _discover_cipher(self):
+        """登录后从学校 WebVPN 应用列表 API 自动获取「大模型调用侧」的 webvpn 加密串。"""
+        try:
+            import base64
+            user_id = None
+            try:
+                for c in self.cj:
+                    if c.name == 'clientInfo' and c.value:
+                        try:
+                            info = json.loads(base64.b64decode(c.value).decode('utf-8'))
+                            user_id = info.get('userId')
+                        except Exception:
+                            pass
+                        break
+            except Exception:
+                pass
+            payload = json.dumps({"nameLike": "", "serviceNameLike": "", "userId": user_id}).encode('utf-8')
+            req = urllib.request.Request(VPN_SERVICE_TREE_URL, data=payload, headers={
+                "User-Agent": UA, "Content-Type": "application/json",
+                "Referer": "https://myvpn.ahau.edu.cn/enlink/"})
+            resp = self.opener.open(req, timeout=20)
+            data = json.loads(resp.read().decode('utf-8', 'ignore'))
+            best = {'exact': '', 'name': '', 'host': ''}
+
+            def walk(node):
+                if isinstance(node, dict):
+                    for s in (node.get('serviceList') or []):
+                        name = str(s.get('name') or '')
+                        server = str(s.get('server') or '')
+                        url = str(s.get('urlPlus') or '')
+                        if '/webvpn' in url and url.split('/webvpn', 1)[1].split('/', 1)[0]:
+                            cand = url.split('/webvpn', 1)[1].split('/', 1)[0]
+                            if 'llmv1' in server and not best['host']:
+                                best['host'] = cand
+                            if name == '大模型调用侧_web' and not best['exact']:
+                                best['exact'] = cand
+                            if '大模型调用侧' in name and not best['name']:
+                                best['name'] = cand
+                    for ch in (node.get('children') or []):
+                        walk(ch)
+                elif isinstance(node, list):
+                    for ch in node:
+                        walk(ch)
+
+            walk(data.get('data') if isinstance(data, dict) else data)
+            return best['exact'] or best['name'] or best['host'] or ''
+        except Exception:
+            return ''
 
     def _urls(self):
         cipher = str(self.vpn_cipher or "").strip()
@@ -198,9 +250,6 @@ class Session:
         try:
             if self.opener is None or not self.username or not self.password:
                 return False
-            gate, _ = self._urls()
-            if not gate:
-                return False
             try:
                 self.cj.clear()
             except Exception:
@@ -243,6 +292,11 @@ class Session:
                 # CAS 二次认证（短信验证码）：交互式弹页面，人工完成
                 if not self._double_auth(post_body, final_url):
                     return False
+            if not self.vpn_cipher:
+                self.vpn_cipher = self._discover_cipher()
+            gate, _ = self._urls()
+            if not gate:
+                return False
             gate_req = urllib.request.Request(
                 gate, headers={"User-Agent": UA,
                                "Referer": "https://myvpn.ahau.edu.cn/"})
@@ -454,8 +508,13 @@ if __name__ == '__main__':
     auth = Session()
     if sys.argv[1] == 'renew' or not auth._has_session():
         if not auth.login(): raise SystemExit(1)
+    elif not auth.vpn_cipher:
+        auth.vpn_cipher = auth._discover_cipher() or ''
+        if not auth.vpn_cipher and not auth.login(): raise SystemExit(1)
+    if not auth._urls()[1]: raise SystemExit(1)
     target = urllib.request.Request(auth._urls()[1])
     auth.cj.add_cookie_header(target)
     cookie = target.get_header('Cookie')
     if not cookie: raise SystemExit(1)
-    sys.stdout.write(cookie) # private pipe to main.cjs, never inherited by the logger
+    # private pipe to main.cjs, never inherited by the logger
+    sys.stdout.write(json.dumps({"cookie": cookie, "cipher": str(auth.vpn_cipher or "")}))

@@ -15,7 +15,7 @@ if ! command -v python3 >/dev/null 2>&1; then
   read -n 1 -s -r -p "按回车键关闭窗口..."; echo; exit 1
 fi
 if [ ! -f "$DIR/.env" ] && [ ! -f "$DIR/../.env" ]; then
-  echo "第一次运行：请把 env.template.txt 复制为 .env，并把 4 个 REPLACE_ME_... 填成你自己的值："
+  echo "第一次运行：请把 env.template.txt 复制为 .env，并把 3 个 REPLACE_ME_... 填成你自己的值（WebVPN 串留空即可）："
   echo "    cp env.template.txt .env"
   echo "    open -e .env    # 用文本编辑打开"
   read -n 1 -s -r -p "按回车键关闭窗口..."; echo; exit 1

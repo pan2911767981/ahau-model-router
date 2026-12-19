@@ -7,7 +7,7 @@ set -u
 DIR="$(cd "$(dirname "$0")" && pwd)"
 cd "$DIR"
 if [ -f "$DIR/.env" ]; then ROOT="$DIR"; elif [ -f "$DIR/../.env" ]; then ROOT="$(cd "$DIR/.." && pwd)"; else
-  echo "[错误] 找不到 .env：请先把 env.template.txt 复制为 .env，并把 4 个 REPLACE_ME_... 填好。"; exit 1
+  echo "[错误] 找不到 .env：请先把 env.template.txt 复制为 .env，并把 3 个 REPLACE_ME_... 填好（WebVPN 串留空即可）。"; exit 1
 fi
 ENV_FILE="$ROOT/.env"
 

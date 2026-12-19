@@ -72,7 +72,7 @@ macos/            macOS 启动/停止/自检 .command 与配置模板
 
 ### Windows
 
-1. 双击 `启动模型路由器.bat`。第一次运行时，脚本会自动生成 `.env` 并用记事本打开，请填写这 4 个值，保存并关闭；
+1. 双击 `启动模型路由器.bat`。第一次运行时，脚本会自动生成 `.env` 并用记事本打开，请填写这 3 个值，保存并关闭；
 2. 再次双击 `启动模型路由器.bat`。它会启动路由器（最小化窗口）并自动调用 `检测本机路由器.bat` 自检 3 项；
 3. 停止：双击 `停止模型路由器.bat`（或直接关掉那个最小化窗口）。`state/` 里的登录缓存会保留，下次启动直接复用。
 
@@ -80,7 +80,7 @@ macos/            macOS 启动/停止/自检 .command 与配置模板
 
 ```bash
 cd ahau-model-router-linux
-cp env.template.txt .env      # 然后编辑 .env，填 4 个值
+cp env.template.txt .env      # 然后编辑 .env，填 3 个值
 bash start.sh                 # 前台运行，Ctrl+C 停止（或另开终端 bash stop.sh）
 bash check.sh                 # 打开另一个终端：自检 3 项（health / 模型列表 / 真实对话）
 ```
@@ -90,7 +90,7 @@ bash check.sh                 # 打开另一个终端：自检 3 项（health / 
 把 `macos/` 里的 3 个 `.command` 文件放到与 `src/`、`.env` 同一目录后来回操作：
 
 ```bash
-cp env.template.txt .env      # 编辑 .env，填 4 个值
+cp env.template.txt .env      # 编辑 .env，填 3 个值
 ./start.command               # 或在 Finder 里双击；首次若提示“无法打开”，请右键 → 打开
 ./check.command               # 或双击
 ./stop.command

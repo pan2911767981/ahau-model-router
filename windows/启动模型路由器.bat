@@ -37,7 +37,7 @@ if errorlevel 1 (
 if not exist ".env" (
     copy /Y "env.template.txt" ".env" >nul
     echo 第一次运行：已生成 .env 配置文件，并用记事本打开。
-    echo 请把文件里的 4 个 REPLACE_ME_... 替换成你自己的信息，保存并关闭记事本。
+    echo 请把文件里的 3 个 REPLACE_ME_... 替换成你自己的信息（WebVPN 串留空即可，会自动获取），保存并关闭记事本。
     echo 然后再次双击本脚本。
     echo.
     start "" notepad "%DIR%.env"
@@ -86,7 +86,7 @@ for /l %%i in (1,1,30) do (
 if "%READY%"=="0" (
     echo [失败] 30 秒内没有等到 %BASE%/health 就绪。
     echo 请打开最小化的“模型路由器”窗口查看报错。
-    echo 常见原因：.env 里 4 个值没填对、端口被占用、Node.js 版本太旧。
+    echo 常见原因：.env 里 3 个值没填对、端口被占用、Node.js 版本太旧。
     echo.
     pause
     exit /b 1
